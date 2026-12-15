@@ -175,7 +175,8 @@ public class WireMockServerCreator {
           this.findFirstExistingDirectory(options.filesUnderDirectory());
       if (foundFilesUnderDirectoryOpt.isEmpty()) {
         throw new IllegalStateException(
-            "Cannot find configured mappings directory " + options.filesUnderDirectory());
+            "Cannot find configured mappings directory "
+                + Arrays.toString(options.filesUnderDirectory()));
       }
       this.usingFilesUnderDirectory(serverOptions, foundFilesUnderDirectoryOpt.get());
     } else if (isFilesUnderClasspathSupplied) {
