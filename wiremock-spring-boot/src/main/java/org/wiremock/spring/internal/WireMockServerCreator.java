@@ -6,20 +6,20 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.File;
+import java.lang.reflect.Constructor;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.junit.platform.commons.util.ReflectionUtils;
-import org.junit.platform.commons.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
 import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.util.StringUtils;
 import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.WireMockConfigurationCustomizer;
 
@@ -145,7 +145,7 @@ public class WireMockServerCreator {
       final String value,
       final String description) {
     Arrays.stream(propertyNames)
-        .filter(StringUtils::isNotBlank)
+        .filter(StringUtils::hasText)
         .forEach(propertyName -> this.publishProperty(context, propertyName, value, description));
   }
 
@@ -193,27 +193,27 @@ public class WireMockServerCreator {
 
   private void configureTls(
       final ConfigureWireMock options, final WireMockConfiguration serverOptions) {
-    if (StringUtils.isNotBlank(options.keystorePath())) {
+    if (StringUtils.hasText(options.keystorePath())) {
       this.logger.info("Using keystore from '{}' for HTTPS", options.keystorePath());
       serverOptions.keystorePath(options.keystorePath());
-      if (StringUtils.isNotBlank(options.keystorePassword())) {
+      if (StringUtils.hasText(options.keystorePassword())) {
         serverOptions.keystorePassword(options.keystorePassword());
       }
-      if (StringUtils.isNotBlank(options.keystoreType())) {
+      if (StringUtils.hasText(options.keystoreType())) {
         serverOptions.keystoreType(options.keystoreType());
       }
-      if (StringUtils.isNotBlank(options.keyManagerPassword())) {
+      if (StringUtils.hasText(options.keyManagerPassword())) {
         serverOptions.keyManagerPassword(options.keyManagerPassword());
       }
     }
 
-    if (StringUtils.isNotBlank(options.trustStorePath())) {
+    if (StringUtils.hasText(options.trustStorePath())) {
       this.logger.info("Using trust store from '{}' for HTTPS", options.trustStorePath());
       serverOptions.trustStorePath(options.trustStorePath());
-      if (StringUtils.isNotBlank(options.trustStorePassword())) {
+      if (StringUtils.hasText(options.trustStorePassword())) {
         serverOptions.trustStorePassword(options.trustStorePassword());
       }
-      if (StringUtils.isNotBlank(options.trustStoreType())) {
+      if (StringUtils.hasText(options.trustStoreType())) {
         serverOptions.trustStoreType(options.trustStoreType());
       }
     }
@@ -265,12 +265,15 @@ public class WireMockServerCreator {
     for (final Class<? extends WireMockConfigurationCustomizer> customizer :
         options.configurationCustomizers()) {
       try {
-        ReflectionUtils.newInstance(customizer).customize(serverOptions, options);
-      } catch (final Exception e) {
-        if (e instanceof NoSuchMethodException) { // NOPMD
-          this.logger.error("Customizer {} must have a no-arg constructor", customizer, e);
-        }
-        throw e;
+        final Constructor<? extends WireMockConfigurationCustomizer> constructor =
+            customizer.getDeclaredConstructor();
+        constructor.setAccessible(true); // NOPMD
+        constructor.newInstance().customize(serverOptions, options);
+      } catch (final NoSuchMethodException e) {
+        this.logger.error("Customizer {} must have a no-arg constructor", customizer, e);
+        throw new IllegalStateException(e);
+      } catch (final ReflectiveOperationException e) {
+        throw new IllegalStateException(e);
       }
     }
   }

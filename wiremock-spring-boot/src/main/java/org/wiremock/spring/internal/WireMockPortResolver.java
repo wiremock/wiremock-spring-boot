@@ -2,10 +2,10 @@ package org.wiremock.spring.internal;
 
 import java.util.Arrays;
 import java.util.List;
-import org.junit.platform.commons.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.util.StringUtils;
 import org.wiremock.spring.ConfigureWireMock;
 
 public class WireMockPortResolver {
@@ -22,7 +22,7 @@ public class WireMockPortResolver {
       return options.port();
     }
     return Arrays.stream(options.portProperties())
-        .filter(StringUtils::isNotBlank)
+        .filter(StringUtils::hasText)
         .filter(propertyName -> environment.containsProperty(propertyName))
         .map(
             propertyName -> {
@@ -43,7 +43,7 @@ public class WireMockPortResolver {
       return options.httpsPort();
     }
     return Arrays.stream(options.httpsPortProperties())
-        .filter(StringUtils::isNotBlank)
+        .filter(StringUtils::hasText)
         .filter(propertyName -> environment.containsProperty(propertyName))
         .map(
             propertyName -> {
