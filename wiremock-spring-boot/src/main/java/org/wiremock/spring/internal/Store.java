@@ -21,7 +21,7 @@ enum Store {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(Store.class);
 
-  private final Map<ApplicationContext, Map<String, WireMockServer>> store =
+  private final transient Map<ApplicationContext, Map<String, WireMockServer>> store =
       new ConcurrentHashMap<>();
 
   WireMockServer findWireMockInstance(ApplicationContext applicationContext, String name) {

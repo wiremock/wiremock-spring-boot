@@ -23,7 +23,7 @@ public class WireMockPortResolver {
     }
     return Arrays.stream(options.portProperties())
         .filter(StringUtils::hasText)
-        .filter(propertyName -> environment.containsProperty(propertyName))
+        .filter(environment::containsProperty)
         .map(
             propertyName -> {
               final int predefinedPropertyValue =
@@ -44,7 +44,7 @@ public class WireMockPortResolver {
     }
     return Arrays.stream(options.httpsPortProperties())
         .filter(StringUtils::hasText)
-        .filter(propertyName -> environment.containsProperty(propertyName))
+        .filter(environment::containsProperty)
         .map(
             propertyName -> {
               final int predefinedPropertyValue =
