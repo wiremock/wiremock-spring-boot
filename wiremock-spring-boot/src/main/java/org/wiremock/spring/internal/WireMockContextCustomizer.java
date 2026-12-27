@@ -43,8 +43,13 @@ public class WireMockContextCustomizer implements ContextCustomizer {
   @Override
   public void customizeContext(
       final ConfigurableApplicationContext context, final MergedContextConfiguration mergedConfig) {
-    for (final ConfigureWireMock configureWiremock : this.configuration) {
-      this.resolveOrCreateWireMockServer(context, configureWiremock);
+    try {
+      for (final ConfigureWireMock configureWiremock : this.configuration) {
+        this.resolveOrCreateWireMockServer(context, configureWiremock);
+      }
+    } catch (final RuntimeException | Error e) {
+      this.stopStartedServers(context, e);
+      throw e;
     }
 
     WireMockPortResolver portResolver = new WireMockPortResolver(context.getEnvironment());
@@ -65,6 +70,25 @@ public class WireMockContextCustomizer implements ContextCustomizer {
     } else {
       LOGGER.info("WireMockServer with name '{}' is already configured", options.name());
     }
+  }
+
+  /**
+   * The context is not active yet, so closing it will not trigger the shutdown hooks of the servers
+   * that were started before the failure.
+   */
+  private void stopStartedServers(
+      final ConfigurableApplicationContext context, final Throwable cause) {
+    for (final ConfigureWireMock options : this.configuration) {
+      final WireMockServer server = Store.INSTANCE.findWireMockInstance(context, options.name());
+      if (server != null) {
+        try {
+          server.stop();
+        } catch (final RuntimeException e) {
+          cause.addSuppressed(e);
+        }
+      }
+    }
+    Store.INSTANCE.remove(context);
   }
 
   /**

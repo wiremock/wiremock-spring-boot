@@ -110,7 +110,15 @@ public class WireMockServerCreator {
 
     if (context.getBeanFactory() instanceof DefaultSingletonBeanRegistry singletonBeanRegistry) {
       singletonBeanRegistry.registerDisposableBean(
-          name + "-shutdown", () -> this.stopWireMockServer(name, server));
+          name + "-shutdown",
+          () -> {
+            try {
+              this.stopWireMockServer(name, server);
+            } finally {
+              // ContextClosedEvent is not published when the context fails to refresh
+              Store.INSTANCE.remove(context);
+            }
+          });
     }
   }
 
