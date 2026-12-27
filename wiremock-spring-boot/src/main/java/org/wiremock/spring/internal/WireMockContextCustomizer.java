@@ -53,6 +53,15 @@ public class WireMockContextCustomizer implements ContextCustomizer {
       LOGGER.info("Will force dirty context because of static port");
       WireMockTestExecutionListener.markContextAsDirty();
     }
+
+    // Published last, so that a random port is not mistaken for a predefined one
+    final WireMockPropertiesPublisher publisher =
+        new WireMockPropertiesPublisher(context.getEnvironment());
+    for (final ConfigureWireMock configureWiremock : this.configuration) {
+      publisher.publish(
+          configureWiremock,
+          Store.INSTANCE.findRequiredWireMockInstance(context, configureWiremock.name()));
+    }
   }
 
   private void resolveOrCreateWireMockServer(
