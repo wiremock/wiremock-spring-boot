@@ -16,7 +16,6 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.support.DefaultSingletonBeanRegistry;
-import org.springframework.boot.test.util.TestPropertyValues;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.util.StringUtils;
@@ -50,7 +49,6 @@ public class WireMockServerCreator {
 
     Store.INSTANCE.store(context, options.name(), newServer);
     this.registerShutdownHooks(context, options.name(), newServer);
-    this.publishServerProperties(context, options, newServer);
 
     if (options.registerSpringBean()) {
       this.logger.info("Registering WireMockServer '" + options.name() + "' as a Spring Bean.");
@@ -120,55 +118,6 @@ public class WireMockServerCreator {
             }
           });
     }
-  }
-
-  private void publishServerProperties(
-      final ConfigurableApplicationContext context,
-      final ConfigureWireMock options,
-      final WireMockServer newServer) {
-    if (newServer.isHttpEnabled()) {
-      this.publishProperties(
-          context,
-          options.baseUrlProperties(),
-          String.format("http://localhost:%d", newServer.port()),
-          "HTTP base URL");
-      this.publishProperties(
-          context, options.portProperties(), String.valueOf(newServer.port()), "HTTP port");
-    }
-
-    if (newServer.isHttpsEnabled()) {
-      this.publishProperties(
-          context,
-          options.httpsBaseUrlProperties(),
-          String.format("https://localhost:%d", newServer.httpsPort()),
-          "HTTPS base URL");
-      this.publishProperties(
-          context,
-          options.httpsPortProperties(),
-          String.valueOf(newServer.httpsPort()),
-          "HTTPS port");
-    }
-  }
-
-  private void publishProperties(
-      final ConfigurableApplicationContext context,
-      final String[] propertyNames,
-      final String value,
-      final String description) {
-    Arrays.stream(propertyNames)
-        .filter(StringUtils::hasText)
-        .forEach(propertyName -> this.publishProperty(context, propertyName, value, description));
-  }
-
-  private void publishProperty(
-      final ConfigurableApplicationContext context,
-      final String propertyName,
-      final String value,
-      final String description) {
-    final String property = propertyName + "=" + value;
-    this.logger.info(
-        "Adding property '{}' with {} to Spring application context", property, description);
-    TestPropertyValues.of(property).applyTo(context.getEnvironment());
   }
 
   private void stopWireMockServer(final String name, final WireMockServer server) {
